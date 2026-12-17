@@ -227,7 +227,11 @@ int tp_alloc_extent_state(struct tp_alloc_extent_state_t *ctx)
 	event.base.tid = (pid_t)bpf_get_current_pid_tgid();
 	bpf_get_current_comm(&event.base.comm, sizeof(event.base.comm));
 
-	event.state = ctx->state->state;
+	bpf_probe_read_kernel(
+		&event.state,
+		sizeof(event.state),
+		&((const struct extent_state *)ctx->state)->state
+	);
 	event.mask = ctx->mask;
 	event.ip = (unsigned long)ctx->ip;
 
@@ -2486,7 +2490,7 @@ struct tp_btrfs_space_reservation_t
 	unsigned char common_preempt_count;
 	int common_pid;
 	u8 fsid[16];
-	char *type;
+	u32 type;
 	u64 val;
 	u64 bytes;
 	int reserve;
@@ -2824,7 +2828,7 @@ struct tp_btrfs_trigger_flush_t
 	u64 flags;
 	u64 bytes;
 	int flush;
-	char *reason;
+	u32 reason;
 };
 
 SEC("tracepoint/btrfs/btrfs_trigger_flush")
@@ -3098,7 +3102,7 @@ struct tp_btrfs_workqueue_alloc_t
 	int common_pid;
 	u8 fsid[16];
 	const void *wq;
-	char *name;
+	u32 name;
 };
 
 SEC("tracepoint/btrfs/btrfs_workqueue_alloc")
@@ -3321,7 +3325,11 @@ int tp_free_extent_state(struct tp_free_extent_state_t *ctx)
 	event.base.tid = (pid_t)bpf_get_current_pid_tgid();
 	bpf_get_current_comm(&event.base.comm, sizeof(event.base.comm));
 
-	event.state = ctx->state->state;
+	bpf_probe_read_kernel(
+		&event.state,
+		sizeof(event.state),
+		&((const struct extent_state *)ctx->state)->state
+	);
 	event.ip = (unsigned long)ctx->ip;
 
 	bpf_ringbuf_output(&events, &event, sizeof(event), 0);
@@ -3831,3 +3839,5 @@ int tp_update_bytes_zone_unusable(struct tp_update_bytes_zone_unusable_t *ctx)
 	bpf_ringbuf_output(&events, &event, sizeof(event), 0);
 	return 0;
 }
+
+char LICENSE[] SEC("license") = "GPL";

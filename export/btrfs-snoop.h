@@ -998,7 +998,7 @@ struct btrfs_space_reservation_event
 {
 	struct btrfs_base_event base;
 	__u8 fsid[16];
-	char *type;
+	__u32 type;
 	__u64 val;
 	__u64 bytes;
 	int reserve;
@@ -1102,7 +1102,7 @@ struct btrfs_trigger_flush_event
 	__u64 flags;
 	__u64 bytes;
 	int flush;
-	char *reason;
+	__u32 reason;
 };
 
 struct btrfs_truncate_show_fi_inline_event
@@ -1214,7 +1214,7 @@ struct btrfs_workqueue_alloc_event
 	struct btrfs_base_event base;
 	__u8 fsid[16];
 	const void *wq;
-	char *name;
+	__u32 name;
 };
 
 struct btrfs_workqueue_destroy_event
