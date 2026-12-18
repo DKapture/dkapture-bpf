@@ -128,6 +128,7 @@ int BPF_KRETPROBE(bprm_execve_ret, int _ret)
 	pid_t pid;
 	long ret;
 	struct Args *args;
+	const char *filename;
 	pid = bpf_get_current_pid_tgid(); // Get current process ID
 	int key = pid;
 	args = bpf_map_lookup_elem(&args_map, &key); // Lookup args
@@ -158,15 +159,21 @@ int BPF_KRETPROBE(bprm_execve_ret, int _ret)
 		goto exit;
 	}
 	ret = bpf_probe_read_kernel(
-		buf->path,
-		PATH_MAX,
-		args->filename->iname
+		&filename,
+		sizeof(filename),
+		&args->bprm->filename
 	); // Read filename
 	if (ret)
 	{
-		bpf_printk("error: bpf_probe_read_kernel %d", ret); // Log error
+		bpf_printk("error: read bprm filename ptr: %ld", ret); // Log error
 		goto exit;
 	}
+	ret = bpf_probe_read_kernel_str(buf->path, PATH_MAX, filename);
+	if (ret <= 0)
+	{
+		bpf_printk("error: bpf_probe_read_kernel_str %ld", ret);
+ 		goto exit;
+ 	}
 
 	char *filepath = buf->path; // Get file path
 	key = 0;					// Reset key for rule lookup
