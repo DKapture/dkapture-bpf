@@ -103,18 +103,18 @@ int BPF_KPROBE(
 	long ret = 0;
 	struct Args args =
 		{.bprm = bprm, .fd = fd, .filename = filename, .flags = flags};
-	pid_t pid = bpf_get_current_pid_tgid(); // Get current process ID
+	u32 tid = bpf_get_current_pid_tgid(); // Get current ID
 	ret = bpf_map_update_elem(
 		&args_map,
-		&pid,
+		&tid,
 		&args,
 		BPF_ANY
 	); // Update args map
 	if (ret != 0)
 	{
 		bpf_printk(
-			"error: bpf_map_update_elem(%ld): %d",
-			pid,
+			"error: bpf_map_update_elem(%u): %d",
+			tid,
 			ret
 		); // Log error
 	}
@@ -126,11 +126,15 @@ SEC("kretprobe/bprm_execve")
 int BPF_KRETPROBE(bprm_execve_ret, int _ret)
 {
 	pid_t pid;
+	u32 tgid;
+	u32 task_key;
+	u32 rule_key = 0;
 	long ret;
 	struct Args *args;
 	pid = bpf_get_current_pid_tgid(); // Get current process ID
-	int key = pid;
-	args = bpf_map_lookup_elem(&args_map, &key); // Lookup args
+	tgid = bpf_get_current_pid_tgid() >> 32;
+	task_key = pid;
+	args = bpf_map_lookup_elem(&args_map, &task_key); // Lookup args
 	if (args == NULL)
 	{
 		bpf_printk("fail to call bpf_map_lookup_elem"); // Log error
@@ -138,7 +142,7 @@ int BPF_KRETPROBE(bprm_execve_ret, int _ret)
 	}
 	ret = bpf_map_update_elem(
 		&mem_pool,
-		&key,
+		&task_key,
 		&buf_mirror,
 		BPF_ANY
 	); // Update memory pool
@@ -150,7 +154,7 @@ int BPF_KRETPROBE(bprm_execve_ret, int _ret)
 		); // Log error
 		goto exit;
 	}
-	struct Buf *buf = bpf_map_lookup_elem(&mem_pool, &key); // Lookup buffer
+	struct Buf *buf = bpf_map_lookup_elem(&mem_pool, &task_key); // Lookup buffer
 	if (buf == NULL)
 	{
 		bpf_printk("fail to call bpf_map_lookup_elem: %d",
@@ -168,11 +172,10 @@ int BPF_KRETPROBE(bprm_execve_ret, int _ret)
 		goto exit;
 	}
 
-	char *filepath = buf->path; // Get file path
-	key = 0;					// Reset key for rule lookup
+	char *filepath = buf->path; // Get file path					// Reset key for rule lookup
 	struct task_struct *current;
 	struct Rule *rule;
-	rule = bpf_map_lookup_elem(&filter, &key); // Lookup filtering rule
+	rule = bpf_map_lookup_elem(&filter, &rule_key); // Lookup filtering rule
 	if (!rule)
 	{
 		goto exit; // No rule found
@@ -207,7 +210,7 @@ int BPF_KRETPROBE(bprm_execve_ret, int _ret)
 	}
 
 	// Prepare logging data
-	u64 data[] = {(u64)filepath, (u64)pid};
+	u64 data[] = {(u64)filepath, (u64)tgid};
 	char *pbuf = buf->path;	  // Buffer for path
 	char *log = buf->log;	  // Buffer for log
 	long log_left = PATH_MAX; // Remaining space in log
@@ -294,8 +297,8 @@ int BPF_KRETPROBE(bprm_execve_ret, int _ret)
 	}
 exit:
 	// Clean up maps
-	bpf_map_delete_elem(&mem_pool, &key);
-	bpf_map_delete_elem(&args_map, &key);
+	bpf_map_delete_elem(&mem_pool, &task_key);
+	bpf_map_delete_elem(&args_map, &task_key);
 	return 0; // Return success
 }
 
