@@ -299,12 +299,13 @@ exit:
 	return 0;
 }
 
-SEC("fentry/exit_thread")
-int BPF_PROG(exit_thread, struct task_struct *tsk)
+SEC("fentry/do_exit")
+int BPF_PROG(do_exit, long code)
 {
 	long ret;
 	pid_t pid;
 	struct Rule *rule;
+	struct task_struct *tsk;
 	u32 *pathhash;
 
 	rule = get_rule();
@@ -319,6 +320,7 @@ int BPF_PROG(exit_thread, struct task_struct *tsk)
 	}
 
 	pid = bpf_get_current_pid_tgid();
+	tsk = (struct task_struct *)bpf_get_current_task();
 	pathhash = bpf_map_lookup_elem(&pid2pathhash, &pid);
 	if (!pathhash)
 	{
