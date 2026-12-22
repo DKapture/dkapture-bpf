@@ -218,7 +218,7 @@ int sys_exit_kill(struct TpExitKill *ctx)
 	rule = get_rule();
 	if (!rule)
 	{
-		return 0;
+		goto exit;
 	}
 	if (!rule_filter(rule, log))
 	{
