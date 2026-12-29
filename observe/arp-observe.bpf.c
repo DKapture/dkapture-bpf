@@ -39,6 +39,15 @@ static __inline __u64 now_ns(void)
 	return bpf_ktime_get_ns();
 }
 
+/* Read 4 network-order bytes and return host order, byte-wise to avoid
+ * unaligned packet access on strict-alignment architectures.
+ */
+static __always_inline __u32 read_be32_bytes(const __u8 *p)
+{
+	return ((__u32)p[0] << 24) | ((__u32)p[1] << 16) |
+	       ((__u32)p[2] << 8) | (__u32)p[3];
+}
+
 SEC("xdp")
 int capture_arp(struct xdp_md *ctx)
 {
@@ -94,14 +103,13 @@ int capture_arp(struct xdp_md *ctx)
 
 	// Extract MAC and IP addresses from ARP payload
 	__builtin_memcpy(event.src_mac, arp_data, ETH_ALEN);
-	event.src_ip = bpf_ntohl(*(__be32 *)(arp_data + ETH_ALEN));
+	event.src_ip = read_be32_bytes(arp_data + ETH_ALEN);
 	__builtin_memcpy(
 		event.dst_mac,
 		arp_data + ETH_ALEN + sizeof(__be32),
 		ETH_ALEN
 	);
-	event.dst_ip =
-		bpf_ntohl(*(__be32 *)(arp_data + ETH_ALEN + sizeof(__be32) + ETH_ALEN));
+	event.dst_ip = read_be32_bytes(arp_data + ETH_ALEN + sizeof(__be32) + ETH_ALEN);
 
 	event.opcode = bpf_ntohs(arp->ar_op);
 	event.timestamp = now_ns();
