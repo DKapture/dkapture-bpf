@@ -165,16 +165,12 @@ struct power_stats
 
 /* Event Masks for filtering */
 #define POWER_EVENT_MASK_ALL 0xFFFF
-#define POWER_EVENT_MASK_CPU_FREQ (1 << POWER_CPU_FREQ)
-#define POWER_EVENT_MASK_CPU_IDLE (1 << POWER_CPU_IDLE)
-#define POWER_EVENT_MASK_DEVICE_PM                                             \
-	((1 << POWER_DEVICE_PM_START) | (1 << POWER_DEVICE_PM_END))
-#define POWER_EVENT_MASK_PM_QOS                                                \
-	((1 << POWER_PM_QOS_ADD) | (1 << POWER_PM_QOS_UPDATE))
-#define POWER_EVENT_MASK_CLOCK                                                 \
-	((1 << POWER_CLOCK_ENABLE) | (1 << POWER_CLOCK_DISABLE))
-#define POWER_EVENT_MASK_RPM                                                   \
-	((1 << POWER_RPM_SUSPEND) | (1 << POWER_RPM_RESUME))
+#define POWER_EVENT_MASK_CPU_FREQ (1U << 0)
+#define POWER_EVENT_MASK_CPU_IDLE (1U << 1)
+#define POWER_EVENT_MASK_DEVICE_PM (1U << 2)
+#define POWER_EVENT_MASK_PM_QOS (1U << 3)
+#define POWER_EVENT_MASK_CLOCK (1U << 4)
+#define POWER_EVENT_MASK_RPM (1U << 5)
 
 /* Map sizes */
 #define MAX_POWER_EVENTS 262144 /* Ring buffer size */

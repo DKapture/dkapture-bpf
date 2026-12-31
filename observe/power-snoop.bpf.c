@@ -186,6 +186,32 @@ static __always_inline bool should_trace_cpu(__u32 cpu)
 	return filter->target_cpu == (__u32)-1 || filter->target_cpu == cpu;
 }
 
+/* 将事件类型 ID 映射为文档定义的类别掩码位 */
+static __always_inline __u32 power_event_mask_bit(__u32 event_type)
+{
+	switch (event_type)
+	{
+	case POWER_CPU_FREQ:
+		return 1U << 0;
+	case POWER_CPU_IDLE:
+		return 1U << 1;
+	case POWER_DEVICE_PM_START:
+	case POWER_DEVICE_PM_END:
+		return 1U << 2;
+	case POWER_PM_QOS_ADD:
+	case POWER_PM_QOS_UPDATE:
+		return 1U << 3;
+	case POWER_CLOCK_ENABLE:
+	case POWER_CLOCK_DISABLE:
+		return 1U << 4;
+	case POWER_RPM_SUSPEND:
+	case POWER_RPM_RESUME:
+		return 1U << 5;
+	default:
+		return 0;
+	}
+}
+
 static __always_inline bool should_trace_event(__u32 event_type)
 {
 	struct power_filter *filter;
@@ -197,7 +223,7 @@ static __always_inline bool should_trace_event(__u32 event_type)
 		return true;
 	}
 
-	return filter->event_mask & (1 << event_type);
+	return filter->event_mask & power_event_mask_bit(event_type);
 }
 
 static __always_inline bool should_trace_freq_range(__u32 freq)
