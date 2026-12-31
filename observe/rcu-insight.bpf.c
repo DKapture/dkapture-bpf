@@ -78,7 +78,7 @@ static bool should_trace(struct rcu_filter *filter, u32 pid, u32 cpu)
 		return false;
 	}
 
-	if (filter->target_cpu && filter->target_cpu != cpu)
+	if (filter->target_cpu != (u32)-1 && filter->target_cpu != cpu)
 	{
 		return false;
 	}
