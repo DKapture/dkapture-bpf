@@ -5,6 +5,7 @@
 #include "vmlinux.h"
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_tracing.h>
+#include <bpf/bpf_endian.h>
 #include <bpf/bpf_core_read.h>
 
 char LICENSE[] SEC("license") = "GPL";
@@ -243,7 +244,7 @@ static void parse_ip_header(struct sk_buff *skb, struct net_event *event)
 	}
 
 	// 检查IP版本
-	if ((ip_hdr.version & 0xF0) != 0x40) // IPv4
+	if ((ip_hdr.version & 0x0F) != 4) // IPv4
 	{
 		return;
 	}
@@ -364,6 +365,12 @@ static void parse_udp_header(struct sk_buff *skb, struct net_event *event)
 // 辅助函数：统一的包信息提取函数
 static void extract_packet_info(struct sk_buff *skb, struct net_event *event)
 {
+	// ctx->protocol 已是主机序；仅未提供协议号的事件从 skb 读取并转换
+	if (event->protocol == 0)
+	{
+		event->protocol = bpf_ntohs(BPF_CORE_READ(skb, protocol));
+	}
+
 	// 首先解析IP头部信息
 	parse_ip_header(skb, event);
 
