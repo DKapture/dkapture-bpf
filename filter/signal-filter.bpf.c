@@ -134,7 +134,8 @@ static inline void create_trace_event(
  * @param sig 信号编号
  * @param action 拦截动作
  */
-static inline void create_intercept_event(u32 target_pid, u32 sig, u32 action)
+static inline void create_intercept_event(u32 target_pid, u32 sig, u32 action, struct task_struct *target
+)
 {
 	struct event_t *evt = bpf_ringbuf_reserve(&ringbuf, sizeof(*evt), 0);
 	if (!evt)
@@ -145,7 +146,14 @@ static inline void create_intercept_event(u32 target_pid, u32 sig, u32 action)
 	evt->sender_pid = 0;
 	evt->sender_comm[0] = '\0';
 	evt->target_pid = target_pid;
-	bpf_get_current_comm(&evt->target_comm, sizeof(evt->target_comm));
+	if (target)
+	{
+		BPF_CORE_READ_STR_INTO(&evt->target_comm, target, comm);
+	}
+	else
+	{
+		evt->target_comm[0] = '\0';
+	}
 	evt->sig = sig;
 	evt->result = 0;
 	evt->generate_time = 0;
@@ -329,10 +337,10 @@ int BPF_PROG(
 			sender_uid
 		))
 	{
-		create_intercept_event(target_pid, sig, 1);
+		create_intercept_event(target_pid, sig, 1, p);
 		return -EPERM;
 	}
 
-	create_intercept_event(target_pid, sig, 0);
+	create_intercept_event(target_pid, sig, 0, p);
 	return 0;
 }
